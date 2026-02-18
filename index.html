@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Recipe Finder</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body{
+    background: linear-gradient(120deg,#ff9a9e,#fad0c4);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px;
+}
+
+h1{
+    margin-bottom:15px;
+    font-size:28px;
+    color:#333;
+}
+
+.search-box{
+    margin-bottom:20px;
+    width:100%;
+    max-width:400px;
+}
+
+.search-box input{
+    width:100%;
+    padding:10px 15px;
+    border-radius:30px;
+    border:none;
+    outline:none;
+    font-size:14px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.container{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap:15px;
+    width:100%;
+    max-width:1100px;
+}
+
+.card{
+    background:rgba(255,255,255,0.3);
+    backdrop-filter:blur(8px);
+    border-radius:12px;
+    padding:12px;
+    text-align:center;
+    color:#333;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+    transition:0.3s;
+    cursor:pointer;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+    background:rgba(255,255,255,0.5);
+}
+
+.card h3{
+    font-size:15px;
+    margin-bottom:6px;
+}
+
+.tag{
+    display:inline-block;
+    padding:4px 8px;
+    border-radius:15px;
+    font-size:10px;
+    background:#ff6f61;
+    color:#fff;
+}
+
+/* Modal */
+.modal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.6);
+    justify-content:center;
+    align-items:center;
+}
+
+.modal-content{
+    background:white;
+    padding:20px;
+    width:90%;
+    max-width:450px;
+    border-radius:10px;
+    max-height:80vh;
+    overflow-y:auto;
+    animation:fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:scale(0.9);}
+    to{opacity:1; transform:scale(1);}
+}
+
+.close{
+    float:right;
+    cursor:pointer;
+    font-weight:bold;
+    color:red;
+    font-size:18px;
+}
+
+footer{
+    margin-top:20px;
+    font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍴 Ultimate Recipe Finder</h1>
+
+<div class="search-box">
+    <input type="text" id="searchInput" onkeyup="searchRecipes()" placeholder="Search food...">
+</div>
+
+<div class="container" id="recipeContainer"></div>
+
+<!-- Modal -->
+<div class="modal" id="recipeModal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">X</span>
+        <h2 id="modalTitle"></h2>
+        <h4>Ingredients:</h4>
+        <p id="modalIngredients"></p>
+        <h4>How to Make:</h4>
+        <p id="modalSteps"></p>
+    </div>
+</div>
+
+<footer>✨ 60+ Indian & Fast Food Recipes</footer>
+
+<script>
+
+/* ===================== 60 RECIPES ===================== */
+
+const recipes = [
+
+/* FAST FOOD (30) */
+{ name:"Burger 🍔", tag:"Fast Food", ingredients:"Bun, Patty, Cheese, Lettuce, Tomato, Sauce", steps:"Grill patty. Toast buns. Add veggies and cheese. Assemble and serve."},
+{ name:"Cheese Burger 🧀🍔", tag:"Fast Food", ingredients:"Bun, Beef patty, Cheese slice, Onion", steps:"Cook patty. Add cheese. Assemble in toasted bun."},
+{ name:"Pizza 🍕", tag:"Fast Food", ingredients:"Pizza base, Sauce, Cheese, Toppings", steps:"Spread sauce. Add toppings. Bake 15 mins at 200°C."},
+{ name:"Fries 🍟", tag:"Fast Food", ingredients:"Potatoes, Oil, Salt", steps:"Cut potatoes. Deep fry. Sprinkle salt."},
+{ name:"Peri Peri Fries 🌶️🍟", tag:"Fast Food", ingredients:"Potatoes, Oil, Peri peri masala", steps:"Fry potatoes. Toss in peri peri seasoning."},
+{ name:"Hot Dog 🌭", tag:"Fast Food", ingredients:"Bun, Sausage, Mustard", steps:"Cook sausage. Place inside bun. Add sauce."},
+{ name:"Sandwich 🥪", tag:"Fast Food", ingredients:"Bread, Butter, Vegetables", steps:"Add filling between bread slices. Grill or serve fresh."},
+{ name:"Grilled Sandwich 🔥🥪", tag:"Fast Food", ingredients:"Bread, Cheese, Veggies, Butter", steps:"Butter bread. Add filling. Grill until crispy."},
+{ name:"Pasta 🍝", tag:"Fast Food", ingredients:"Pasta, Sauce, Cheese", steps:"Boil pasta. Mix with sauce. Add cheese."},
+{ name:"White Sauce Pasta 🥛🍝", tag:"Fast Food", ingredients:"Pasta, Milk, Butter, Flour", steps:"Prepare white sauce. Mix boiled pasta."},
+{ name:"Red Sauce Pasta 🍅🍝", tag:"Fast Food", ingredients:"Pasta, Tomato sauce, Garlic", steps:"Cook pasta. Mix in tomato sauce."},
+{ name:"Noodles 🍜", tag:"Fast Food", ingredients:"Noodles, Vegetables, Soy sauce", steps:"Boil noodles. Stir fry veggies. Mix together."},
+{ name:"Hakka Noodles 🥡", tag:"Fast Food", ingredients:"Noodles, Cabbage, Soy sauce", steps:"Stir fry veggies. Add noodles and sauces."},
+{ name:"Fried Rice 🍚", tag:"Fast Food", ingredients:"Rice, Vegetables, Soy sauce", steps:"Stir fry veggies. Add rice. Toss well."},
+{ name:"Manchurian 🍲", tag:"Fast Food", ingredients:"Veg balls, Soy sauce, Garlic", steps:"Fry balls. Cook in spicy gravy."},
+{ name:"Spring Rolls 🌯", tag:"Fast Food", ingredients:"Roll sheets, Veg filling", steps:"Fill sheets. Roll. Deep fry."},
+{ name:"Momos 🥟", tag:"Fast Food", ingredients:"Flour, Veg filling", steps:"Stuff wrappers. Steam 10 mins."},
+{ name:"Tacos 🌮", tag:"Fast Food", ingredients:"Taco shells, Filling, Cheese", steps:"Cook filling. Fill shells. Serve."},
+{ name:"Shawarma 🌯", tag:"Fast Food", ingredients:"Pita bread, Chicken, Mayo", steps:"Cook chicken. Roll in pita bread."},
+{ name:"Nachos 🧀", tag:"Fast Food", ingredients:"Nacho chips, Cheese, Salsa", steps:"Add cheese on chips. Bake 5 mins."},
+{ name:"Submarine Sandwich 🥖", tag:"Fast Food", ingredients:"Sub bread, Veggies, Sauce", steps:"Fill bread with veggies and sauces."},
+{ name:"Club Sandwich 🥪", tag:"Fast Food", ingredients:"Bread, Chicken, Lettuce", steps:"Layer ingredients. Cut into triangles."},
+{ name:"Donut 🍩", tag:"Fast Food", ingredients:"Flour, Sugar, Oil", steps:"Prepare dough. Fry and glaze."},
+{ name:"Waffles 🧇", tag:"Fast Food", ingredients:"Flour, Milk, Eggs", steps:"Prepare batter. Cook in waffle maker."},
+{ name:"Pancakes 🥞", tag:"Fast Food", ingredients:"Flour, Milk, Sugar", steps:"Make batter. Cook on pan."},
+{ name:"Garlic Bread 🥖", tag:"Fast Food", ingredients:"Bread, Garlic, Butter", steps:"Spread garlic butter. Bake 10 mins."},
+{ name:"Mac and Cheese 🧀", tag:"Fast Food", ingredients:"Macaroni, Cheese sauce", steps:"Cook macaroni. Mix cheese sauce."},
+{ name:"Popcorn Chicken 🍗", tag:"Fast Food", ingredients:"Chicken, Flour, Oil", steps:"Coat chicken. Deep fry."},
+{ name:"Onion Rings 🧅", tag:"Fast Food", ingredients:"Onion, Batter, Oil", steps:"Dip rings in batter. Fry."},
+{ name:"Chocolate Shake 🥤", tag:"Fast Food", ingredients:"Milk, Chocolate syrup, Ice cream", steps:"Blend all ingredients."},
+
+/* INDIAN (30) */
+{ name:"Biryani 🍛", tag:"Indian", ingredients:"Rice, Chicken, Spices", steps:"Cook rice and chicken separately. Layer and steam."},
+{ name:"Veg Biryani 🥕🍛", tag:"Indian", ingredients:"Rice, Mixed vegetables, Spices", steps:"Cook rice. Add spiced vegetables."},
+{ name:"Butter Chicken 🍗", tag:"Indian", ingredients:"Chicken, Butter, Cream", steps:"Cook chicken in creamy gravy."},
+{ name:"Paneer Butter Masala 🧀", tag:"Indian", ingredients:"Paneer, Tomato gravy, Cream", steps:"Cook paneer in rich gravy."},
+{ name:"Palak Paneer 🌿", tag:"Indian", ingredients:"Spinach, Paneer, Spices", steps:"Blend spinach. Cook with paneer."},
+{ name:"Chole Bhature 🍲", tag:"Indian", ingredients:"Chickpeas, Flour", steps:"Cook chole. Fry bhature."},
+{ name:"Rajma Chawal 🍚", tag:"Indian", ingredients:"Kidney beans, Rice", steps:"Cook rajma curry. Serve with rice."},
+{ name:"Pav Bhaji 🍅", tag:"Indian", ingredients:"Veggies, Pav bread, Butter", steps:"Mash veggies. Toast pav."},
+{ name:"Samosa 🥟", tag:"Indian", ingredients:"Potato, Peas, Flour", steps:"Stuff dough. Deep fry."},
+{ name:"Kachori 🥟", tag:"Indian", ingredients:"Flour, Spiced filling", steps:"Stuff dough. Fry crispy."},
+{ name:"Dhokla 🍘", tag:"Indian", ingredients:"Gram flour, Yogurt", steps:"Prepare batter. Steam."},
+{ name:"Kadhi Pakora 🍲", tag:"Indian", ingredients:"Yogurt, Gram flour", steps:"Cook kadhi. Add pakoras."},
+{ name:"Masala Dosa 🥞", tag:"Indian", ingredients:"Dosa batter, Potato masala", steps:"Spread batter. Add filling."},
+{ name:"Idli 🍘", tag:"Indian", ingredients:"Rice batter, Urad dal", steps:"Steam batter in molds."},
+{ name:"Vada Pav 🍔", tag:"Indian", ingredients:"Potato vada, Pav bread", steps:"Fry vada. Place in pav."},
+{ name:"Pani Puri 🥙", tag:"Indian", ingredients:"Puri, Spicy water, Potato", steps:"Fill puri. Serve immediately."},
+{ name:"Aloo Paratha 🫓", tag:"Indian", ingredients:"Wheat flour, Potato filling", steps:"Stuff dough. Cook on tawa."},
+{ name:"Poori Sabzi 🍲", tag:"Indian", ingredients:"Wheat flour, Potato curry", steps:"Fry poori. Serve with sabzi."},
+{ name:"Malai Kofta 🍲", tag:"Indian", ingredients:"Paneer balls, Creamy gravy", steps:"Fry kofta. Cook in gravy."},
+{ name:"Tandoori Chicken 🍗", tag:"Indian", ingredients:"Chicken, Yogurt, Spices", steps:"Marinate chicken. Grill."},
+{ name:"Fish Curry 🐟", tag:"Indian", ingredients:"Fish, Coconut gravy", steps:"Cook fish in spicy gravy."},
+{ name:"Egg Curry 🥚", tag:"Indian", ingredients:"Boiled eggs, Spices", steps:"Cook eggs in masala gravy."},
+{ name:"Baingan Bharta 🍆", tag:"Indian", ingredients:"Brinjal, Onion, Spices", steps:"Roast brinjal. Mash and cook."},
+{ name:"Upma 🍚", tag:"Indian", ingredients:"Semolina, Vegetables", steps:"Roast suji. Cook with veggies."},
+{ name:"Poha 🍚", tag:"Indian", ingredients:"Flattened rice, Peanuts", steps:"Cook poha with spices."},
+{ name:"Rasgulla 🍡", tag:"Indian", ingredients:"Milk, Sugar syrup", steps:"Prepare chenna balls. Boil in syrup."},
+{ name:"Gulab Jamun 🍩", tag:"Indian", ingredients:"Milk powder, Sugar syrup", steps:"Fry balls. Soak in syrup."},
+{ name:"Jalebi 🥨", tag:"Indian", ingredients:"Flour batter, Sugar syrup", steps:"Pipe batter in oil. Dip in syrup."},
+{ name:"Ladoo 🍡", tag:"Indian", ingredients:"Besan, Sugar, Ghee", steps:"Roast besan. Shape into balls."},
+{ name:"Kheer 🍮", tag:"Indian", ingredients:"Milk, Rice, Sugar", steps:"Boil milk. Add rice and cook."}
+
+];
+
+/* ===================== DISPLAY ===================== */
+
+const container = document.getElementById("recipeContainer");
+
+recipes.forEach(recipe=>{
+    container.innerHTML += `
+        <div class="card" onclick="showRecipe('${recipe.name}','${recipe.ingredients}','${recipe.steps}')">
+            <h3>${recipe.name}</h3>
+            <span class="tag">${recipe.tag}</span>
+        </div>
+    `;
+});
+
+function searchRecipes(){
+    let input=document.getElementById("searchInput").value.toLowerCase();
+    let cards=document.querySelectorAll(".card");
+    cards.forEach(card=>{
+        card.style.display=card.innerText.toLowerCase().includes(input)?"block":"none";
+    });
+}
+
+function showRecipe(name,ingredients,steps){
+    document.getElementById("modalTitle").innerText=name;
+    document.getElementById("modalIngredients").innerText=ingredients;
+    document.getElementById("modalSteps").innerText=steps;
+    document.getElementById("recipeModal").style.display="flex";
+}
+
+function closeModal(){
+    document.getElementById("recipeModal").style.display="none";
+}
+
+</script>
+
+</body>
+</html>
